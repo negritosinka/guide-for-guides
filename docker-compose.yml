@@ -19,6 +19,8 @@ services:
     environment:
       DATABASE_URL: postgres://app:app@db:5432/tutorials?sslmode=disable
       MAX_FLAGS: "3"
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     depends_on:
       db:
         condition: service_healthy

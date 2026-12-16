@@ -10,13 +10,16 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"guide-for-guides/internal/mailer"
 )
 
 // Handler хранит всё, что нужно обработчикам
 type Handler struct {
 	Pool    *pgxpool.Pool
 	Tmpl    *template.Template
-	BaseURL string // адрес сайта, нужен для ссылок в письмах
+	BaseURL string         // адрес сайта, нужен для ссылок в письмах
+	Mailer  *mailer.Sender // отправка писем
 }
 
 // PageData для страницы регистрации
@@ -86,7 +89,7 @@ func (h *Handler) RegisterSubmit(w http.ResponseWriter, r *http.Request) {
 	h.show(w, http.StatusOK, PageData{Done: true})
 }
 
-// sendVerifyEmail создаёт токен и "отправляет" письмо
+// sendVerifyEmail создаёт токен и отправляет письмо
 func (h *Handler) sendVerifyEmail(ctx context.Context, userID int64, email string) {
 	token, err := NewToken()
 	if err != nil {
@@ -104,9 +107,11 @@ func (h *Handler) sendVerifyEmail(ctx context.Context, userID int64, email strin
 		return
 	}
 
-	// Пока почтового сервиса нет, печатаем ссылку в лог
 	link := h.BaseURL + "/verify?token=" + token
-	log.Println("VERIFY LINK для", email, ":", link)
+
+	// Отправляем в фоне (go), чтобы ответ пользователю не зависел от скорости почтового сервиса.
+	// Иначе по времени ответа можно было бы понять, зарегистрирован ли email.
+	go h.deliver(email, "Apstipriniet e-pastu - Guide for Guides", verifyText(link), link)
 }
 
 // Verify вызывается, когда пользователь открыл ссылку из письма

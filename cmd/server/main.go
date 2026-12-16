@@ -14,6 +14,7 @@ import (
 	"guide-for-guides/internal/auth"
 	"guide-for-guides/internal/boards"
 	"guide-for-guides/internal/db"
+	"guide-for-guides/internal/mailer"
 	"guide-for-guides/internal/moderation"
 	"guide-for-guides/internal/privacy"
 	"guide-for-guides/internal/scanner"
@@ -65,7 +66,14 @@ func main() {
 		baseURL = "http://localhost:8080"
 	}
 
-	authHandler := &auth.Handler{Pool: pool, Tmpl: tmpl, BaseURL: baseURL}
+	// Отправка писем. Если переменные не заданы, ссылки печатаются в логах.
+	mailSender := &mailer.Sender{
+		APIKey:    os.Getenv("BREVO_API_KEY"),
+		FromEmail: os.Getenv("MAIL_FROM"),
+		FromName:  "Guide for Guides",
+	}
+
+	authHandler := &auth.Handler{Pool: pool, Tmpl: tmpl, BaseURL: baseURL, Mailer: mailSender}
 	boardsHandler := &boards.Handler{Pool: pool, Tmpl: tmpl, Auth: authHandler}
 
 	// Сколько флагов приводит к блокировке (по умолчанию 3)

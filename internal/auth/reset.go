@@ -53,7 +53,7 @@ func (h *Handler) ForgotSubmit(w http.ResponseWriter, r *http.Request) {
 	h.page(w, http.StatusOK, "forgot.html", ForgotData{Done: true})
 }
 
-// sendResetEmail создаёт токен и "отправляет" письмо (пока печатает в лог)
+// sendResetEmail создаёт токен и отправляет письмо
 func (h *Handler) sendResetEmail(ctx context.Context, userID int64, email string) {
 	token, err := NewToken()
 	if err != nil {
@@ -70,7 +70,10 @@ func (h *Handler) sendResetEmail(ctx context.Context, userID int64, email string
 		return
 	}
 
-	log.Println("RESET LINK для", email, ":", h.BaseURL+"/reset?token="+token)
+	link := h.BaseURL + "/reset?token=" + token
+
+	// Отправляем в фоне, чтобы время ответа не показывало, есть ли такой email
+	go h.deliver(email, "Paroles atjaunošana - Guide for Guides", resetText(link), link)
 }
 
 // ResetForm показывает форму нового пароля
